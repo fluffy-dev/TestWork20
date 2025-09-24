@@ -9,7 +9,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 
 from src.core.celery_app import celery_app
 from src.core.config import settings
-from src.quotes.repository import MongoQuotesRepository
+from src.quotes.repository import QuotesRepository
 from src.quotes.schemas import QuoteCreate, QuoteForDB
 from src.quotes.utils import generate_quote_hash
 
@@ -128,7 +128,7 @@ def parse_quotes_task() -> None:
         logger.info(f"Preparing to save {len(quotes_scraped)} quotes to the database.")
         db_client = AsyncIOMotorClient(settings.MONGO_URL)
         db = db_client.get_default_database()
-        repository = MongoQuotesRepository(db)
+        repository = QuotesRepository(db)
 
         timestamp = datetime.utcnow()
         quotes_to_insert: List[QuoteForDB] = [

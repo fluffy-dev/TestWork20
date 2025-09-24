@@ -1,7 +1,7 @@
 from typing import List, Optional
 from celery.result import AsyncResult
 
-from src.quotes.repository import AbstractQuotesRepository
+from src.quotes.dependency import IQuotesRepository
 from src.quotes.schemas import QuoteInDB
 from src.quotes.tasks import parse_quotes_task
 
@@ -15,7 +15,7 @@ class QuotesService:
     decoupled from the specific implementations of these components.
     """
 
-    def __init__(self, repository: AbstractQuotesRepository):
+    def __init__(self, repository: IQuotesRepository):
         """
         Initializes the service with a data repository.
 
@@ -23,9 +23,6 @@ class QuotesService:
         Principle. The service depends on the abstract interface, not a
         concrete implementation.
 
-        Args:
-            repository (AbstractQuotesRepository): An instance of a class that
-                implements the quotes repository interface.
         """
         self._repository = repository
 

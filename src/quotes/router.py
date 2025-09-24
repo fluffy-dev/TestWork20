@@ -4,11 +4,10 @@ from fastapi import APIRouter, Depends, Query, status
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from src.core.db import get_db
-from src.quotes.repository import AbstractQuotesRepository, MongoQuotesRepository
+from src.quotes.repository import AbstractQuotesRepository, QuotesRepository
 from src.quotes.schemas import ParseTaskResponse, QuoteInDB
 from src.quotes.service import QuotesService
 
-# Create an APIRouter instance for this module
 router = APIRouter(prefix="/api/v1", tags=["Quotes"])
 
 
@@ -30,7 +29,7 @@ def get_quotes_repository(
     Returns:
         AbstractQuotesRepository: A concrete implementation of the repository.
     """
-    return MongoQuotesRepository(db)
+    return QuotesRepository(db)
 
 
 def get_quotes_service(

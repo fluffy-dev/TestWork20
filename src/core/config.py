@@ -1,18 +1,14 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
+from pydantic import Field
 
 class Settings(BaseSettings):
-    """
-    Application settings loaded from environment variables.
-    """
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=False
     )
 
-    MONGO_URL: str
-    REDIS_URL: str
+    redis_url: str = Field(..., alias="REDIS_URL")
 
 
 settings = Settings()

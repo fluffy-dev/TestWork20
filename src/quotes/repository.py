@@ -1,57 +1,11 @@
-import abc
 from typing import List, Optional
 
-from motor.motor_asyncio import AsyncIOMotorDatabase
-
+from src.core.database.session import ISession
 from src.quotes.schemas import QuoteForDB, QuoteInDB
-
-# Define the collection name as a constant
-QUOTES_COLLECTION = "quotes"
+from src.quotes.settings import settings as quotes_settings
 
 
-class AbstractQuotesRepository(abc.ABC):
-    """
-    Abstract base class for a quotes repository.
-
-    This class defines the interface that any quote repository implementation
-    must adhere to. It ensures that the service layer remains decoupled from
-    the specific database technology.
-    """
-
-    @abc.abstractmethod
-    async def add_many(self, quotes_data: List[QuoteForDB]) -> None:
-        """
-        Adds multiple new quotes to the repository.
-
-        Args:
-            quotes_data (List[QuoteCreate]): A list of quote data transfer objects.
-
-        Raises:
-            NotImplementedError: If the method is not implemented by a subclass.
-        """
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    async def find_by(
-            self, author: Optional[str] = None, tag: Optional[str] = None
-    ) -> List[QuoteInDB]:
-        """
-        Finds quotes based on an author and/or a tag.
-
-        Args:
-            author (Optional[str]): The author's name to filter by.
-            tag (Optional[str]): The tag to filter by.
-
-        Returns:
-            List[QuoteInDB]: A list of quotes matching the criteria.
-
-        Raises:
-            NotImplementedError: If the method is not implemented by a subclass.
-        """
-        raise NotImplementedError
-
-
-class MongoQuotesRepository(AbstractQuotesRepository):
+class QuotesRepository:
     """
     A MongoDB implementation of the quotes repository.
 
@@ -59,15 +13,11 @@ class MongoQuotesRepository(AbstractQuotesRepository):
     async driver for MongoDB.
     """
 
-    def __init__(self, db: AsyncIOMotorDatabase):
+    def __init__(self, session: ISession):
         """
         Initializes the repository with a database connection.
-
-        Args:
-            db (AsyncIOMotorDatabase): An active Motor database instance, which
-                will be injected by the dependency management system.
         """
-        self._collection = db[QUOTES_COLLECTION]
+        self._collection = session[quotes_settings.quotes_collection]
 
     async def add_many(self, quotes_data: List[QuoteForDB]) -> None:
         """
@@ -91,7 +41,6 @@ class MongoQuotesRepository(AbstractQuotesRepository):
         new_quotes = [q for q in quotes_data if q.quote_hash not in existing_hashes]
 
         if new_quotes:
-            # .model_dump() on QuoteForDB objects will now include 'added_at'
             documents = [quote.model_dump() for quote in new_quotes]
             await self._collection.insert_many(documents)
 
