@@ -1,31 +1,36 @@
 from typing import List, Optional
 
+
 from src.core.database.session import ISession
 from src.quotes.schemas import QuoteForDB, QuoteInDB
 from src.quotes.settings import settings as quotes_settings
 
 
 class QuotesRepository:
-    """
-    A MongoDB implementation of the quotes repository.
+    """Handles all database operations related to quotes.
 
-    This class handles all database operations for quotes using the 'motor'
-    async driver for MongoDB.
+    This class provides an abstraction layer for the database, encapsulating
+    all the logic for querying and persisting quote data in MongoDB. It uses
+    the 'motor' async driver for non-blocking database operations.
     """
 
     def __init__(self, session: ISession):
-        """
-        Initializes the repository with a database connection.
+        """Initializes the repository with a database session.
+
+        Args:
+            session: An active Motor database session.
         """
         self._collection = session[quotes_settings.quotes_collection]
 
     async def add_many(self, quotes_data: List[QuoteForDB]) -> None:
-        """
-        Efficiently adds multiple quotes to the MongoDB collection.
+        """Efficiently adds multiple quotes to the database.
 
-        This implementation first identifies which quotes are already present
-        in the database by checking their unique hashes. It then inserts only
-        the new, non-duplicate quotes in a single batch operation.
+        This method avoids inserting duplicate quotes by first checking for
+        the existence of quote hashes. It then performs a single bulk insert
+        operation for all new quotes, which is highly efficient.
+
+        Args:
+            quotes_data: A list of quote objects to be stored.
         """
         if not quotes_data:
             return
@@ -45,23 +50,33 @@ class QuotesRepository:
             await self._collection.insert_many(documents)
 
     async def find_by(
-            self, author: Optional[str] = None, tag: Optional[str] = None
+            self,
+            author: Optional[str] = None,
+            tag: Optional[str] = None,
+            skip: int = 0,
+            limit: int = 10,
     ) -> List[QuoteInDB]:
-        """
-        Finds quotes in the MongoDB collection by author and/or tag.
+        """Finds quotes with optional filters and pagination.
 
-        The method constructs a query dynamically based on the provided
-        arguments. If no arguments are given, it will return all quotes.
+        This method constructs a dynamic query based on the provided author
+        and/or tag. It supports case-insensitive matching and uses `skip` and
+        `limit` for efficient pagination of the results.
+
+        Args:
+            author: An optional author name to filter by (case-insensitive).
+            tag: An optional tag to filter by (case-insensitive).
+            skip: The number of documents to skip for pagination.
+            limit: The maximum number of documents to return.
+
+        Returns:
+            A list of quotes that match the given criteria.
         """
         query = {}
         if author:
-            # Add case-insensitive search for author using regex
             query["author"] = {"$regex": f"^{author}$", "$options": "i"}
         if tag:
-            # MongoDB can query for elements within an array directly
             query["tags"] = {"$regex": f"^{tag}$", "$options": "i"}
 
-        cursor = self._collection.find(query)
+        cursor = self._collection.find(query).skip(skip).limit(limit)
 
-        # Asynchronously iterate and parse documents into Pydantic models
         return [QuoteInDB(**doc) async for doc in cursor]
