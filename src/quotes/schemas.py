@@ -29,6 +29,14 @@ class QuoteCreate(QuoteBase):
     """
     quote_hash: str
 
+class QuoteForDB(QuoteCreate):
+    """
+    Represents the full document to be inserted into the database.
+
+    Inherits from QuoteCreate and adds server-side fields like the
+    creation timestamp.
+    """
+    added_at: datetime
 
 class QuoteInDB(QuoteBase):
     """
@@ -46,10 +54,10 @@ class QuoteInDB(QuoteBase):
     class Config:
         """Pydantic model configuration."""
         from_attributes = True
-        populate_by_name = True # Allows using "_id" from MongoDB
+        populate_by_name = True
 
-    @classmethod
     @field_validator("id", mode="before")
+    @classmethod
     def convert_objectid_to_str(cls, v):
         """Converts MongoDB's ObjectId to a string."""
         if not isinstance(v, str):

@@ -1,0 +1,66 @@
+services:
+  # MongoDB Database Service
+  mongodb:
+    image: mongo:6.0
+    container_name: mongodb_quotes
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: example
+      MONGO_INITDB_DATABASE: quotes_db # This DB will be created on init
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/quotes_db --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Redis Broker Service
+  redis:
+    image: redis:7-alpine
+    container_name: redis_quotes
+    ports:
+      - "6379:6379"
+
+  # FastAPI Application Service
+  api:
+    build: .
+    container_name: fastapi_quotes_api
+    env_file:
+      - .env
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - ./src:/app/src
+      - ./logs:/app/logs
+    ports:
+      - "8000:8000"
+    command: >
+      sh -c "uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload"
+
+  # Celery Worker Service
+  worker:
+    build: .
+    container_name: celery_quotes_worker
+    env_file:
+      - .env
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - ./src:/app/src
+      - ./logs:/app/logs
+    command: >
+      sh -c "celery -A src.core.celery_app worker --loglevel=info"
+
+volumes:
+  mongo_data:
+    driver: local

@@ -3,7 +3,7 @@ from typing import List, Optional
 
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
-from src.quotes.schemas import QuoteCreate, QuoteInDB
+from src.quotes.schemas import QuoteForDB, QuoteInDB
 
 # Define the collection name as a constant
 QUOTES_COLLECTION = "quotes"
@@ -19,7 +19,7 @@ class AbstractQuotesRepository(abc.ABC):
     """
 
     @abc.abstractmethod
-    async def add_many(self, quotes_data: List[QuoteCreate]) -> None:
+    async def add_many(self, quotes_data: List[QuoteForDB]) -> None:
         """
         Adds multiple new quotes to the repository.
 
@@ -69,7 +69,7 @@ class MongoQuotesRepository(AbstractQuotesRepository):
         """
         self._collection = db[QUOTES_COLLECTION]
 
-    async def add_many(self, quotes_data: List[QuoteCreate]) -> None:
+    async def add_many(self, quotes_data: List[QuoteForDB]) -> None:
         """
         Efficiently adds multiple quotes to the MongoDB collection.
 
@@ -80,23 +80,18 @@ class MongoQuotesRepository(AbstractQuotesRepository):
         if not quotes_data:
             return
 
-        # 1. Get all hashes from the incoming data
         incoming_hashes = {q.quote_hash for q in quotes_data}
 
-        # 2. Find which of these hashes already exist in the database
         cursor = self._collection.find(
             {"quote_hash": {"$in": list(incoming_hashes)}},
             {"_id": 0, "quote_hash": 1},
         )
         existing_hashes = {doc["quote_hash"] async for doc in cursor}
 
-        # 3. Determine which quotes are new
-        new_quotes = [
-            q for q in quotes_data if q.quote_hash not in existing_hashes
-        ]
+        new_quotes = [q for q in quotes_data if q.quote_hash not in existing_hashes]
 
-        # 4. If there are new quotes, insert them in a single batch
         if new_quotes:
+            # .model_dump() on QuoteForDB objects will now include 'added_at'
             documents = [quote.model_dump() for quote in new_quotes]
             await self._collection.insert_many(documents)
 
