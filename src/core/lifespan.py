@@ -10,7 +10,8 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Manages the application's startup and shutdown events.
+    """
+    Manages the application's startup and shutdown events.
 
     This context manager is used by FastAPI to handle resource allocation and
     deallocation. On application startup, it establishes the database
