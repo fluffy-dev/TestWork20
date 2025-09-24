@@ -2,8 +2,8 @@ from typing import List, Optional
 
 
 from src.core.database.session import ISession
+from src.core.config import quotes_settings
 from src.quotes.schemas import QuoteForDB, QuoteInDB
-from src.quotes.settings import settings as quotes_settings
 
 
 class QuotesRepository:

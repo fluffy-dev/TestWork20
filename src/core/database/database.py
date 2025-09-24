@@ -2,7 +2,7 @@ from typing import Optional
 
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 
-from src.core.database.settings import settings as database_settings
+from src.core.config import database_settings
 from src.core.exceptions import DBConnectionNotEstablishedError
 
 

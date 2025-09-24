@@ -9,11 +9,10 @@ from celery import Task
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 
 from src.core.celery_app import celery_app
-from src.core.database.settings import settings as database_settings
+from src.core.config import quotes_settings, database_settings
 from src.core.exceptions import ScrapingError
 from src.quotes.repository import QuotesRepository
 from src.quotes.schemas import QuoteCreate, QuoteForDB
-from src.quotes.settings import settings as quotes_settings
 from src.quotes.utils import generate_quote_hash
 
 logger = logging.getLogger(__name__)

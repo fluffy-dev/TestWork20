@@ -1,5 +1,5 @@
 from celery import Celery
-from src.core.redis import settings as redis_settings
+from src.core.config import redis_settings
 
 celery_app = Celery(
     "tasks",
