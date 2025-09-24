@@ -1,7 +1,7 @@
 from typing import List, Optional
 from celery.result import AsyncResult
 
-from src.quotes.dependency import IQuotesRepository
+from src.quotes.dependency.repository import IQuotesRepository
 from src.quotes.schemas import QuoteInDB
 from src.quotes.tasks import parse_quotes_task
 
@@ -27,35 +27,33 @@ class QuotesService:
         self._repository = repository
 
     async def get_quotes(
-        self, author: Optional[str] = None, tag: Optional[str] = None
+        self, author: Optional[str] = None,
+            tag: Optional[str] = None,
+            skip: int = 0,
+            limit: int = 10,
     ) -> List[QuoteInDB]:
-        """
-        Retrieves quotes based on optional filtering criteria.
-
-        This method delegates the data retrieval directly to the repository.
-        Based on our earlier decision, it will return an empty list if no
-        quotes match the criteria, which the repository handles by default.
+        """Retrieves quotes with optional filtering and pagination.
 
         Args:
             author (Optional[str]): The author's name to filter by.
             tag (Optional[str]): The tag to filter by.
+            skip (int): The number of quotes to skip.
+            limit (int): The maximum number of quotes to return.
 
         Returns:
             List[QuoteInDB]: A list of quote objects matching the criteria.
         """
-        return await self._repository.find_by(author=author, tag=tag)
+        return await self._repository.find_by(author=author, tag=tag, skip=skip, limit=limit)
 
-    def create_parsing_task(self) -> AsyncResult:
-        """
-        Dispatches a background task to parse and save quotes.
+    def create_parsing_task(self, pages_to_parse: Optional[int] = None) -> AsyncResult:
+        """Dispatches a background task to parse and save quotes.
 
-        This method triggers the Celery task defined in `src/quotes/tasks.py`.
-        It does not wait for the task to complete but immediately returns
-        the task's result object, which contains the task ID.
+        Args:
+            pages_to_parse (Optional[int]): The number of pages to scrape.
+                                             If None, all pages are scraped.
 
         Returns:
-            AsyncResult: A Celery object representing the asynchronous task,
-                         from which the task_id can be retrieved.
+            AsyncResult: A Celery object representing the asynchronous task.
         """
-        task_result = parse_quotes_task.delay()
+        task_result = parse_quotes_task.delay(pages_to_parse=pages_to_parse)
         return task_result
