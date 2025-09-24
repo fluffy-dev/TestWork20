@@ -1,10 +1,10 @@
 from celery import Celery
-from src.core.config import settings
+from src.core.redis import settings as redis_settings
 
 celery_app = Celery(
     "tasks",
-    broker=settings.redis_url,
-    backend=settings.redis_url,
+    broker=redis_settings.url,
+    backend=redis_settings.url,
     include=["src.quotes.tasks"]
 )
 
