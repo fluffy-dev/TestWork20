@@ -1,6 +1,6 @@
 import logging.config
 from fastapi import FastAPI
-from src.core.db import lifespan
+from src.core.lifespan import lifespan
 from src.quotes.router import router as quotes_router
 
 # Load logging configuration from the file
