@@ -56,8 +56,8 @@ class QuoteInDB(QuoteBase):
         from_attributes = True
         populate_by_name = True
 
-    @classmethod
     @field_validator("id", mode="before")
+    @classmethod
     def convert_objectid_to_str(cls, v):
         """Converts MongoDB's ObjectId to a string."""
         if not isinstance(v, str):
