@@ -3,4 +3,4 @@ from typing import Annotated
 
 from src.quotes.repository import QuotesRepository
 
-IQuotesRepository = Annotated[QuotesRepository, Depends()]
+IQuotesRepository: type[QuotesRepository] = Annotated[QuotesRepository, Depends()]
